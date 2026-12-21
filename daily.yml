@@ -1,0 +1,47 @@
+name: Daily Hindi Science Short
+
+on:
+  schedule:
+    - cron: '0 8 * * *'
+      timezone: 'Asia/Kolkata'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-science-short
+  cancel-in-progress: false
+
+jobs:
+  create-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg and Devanagari fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+      - name: Create Short
+        run: python main.py
+      - name: Upload to YouTube and Drive
+        env:
+          GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
+          DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS }}
+        run: python upload.py
+      - name: Save topic rotation
+        run: |
+          git config user.name "science-shorts-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add topic_state.json
+          git diff --cached --quiet || git commit -m "Update science topic rotation"
+          git push
