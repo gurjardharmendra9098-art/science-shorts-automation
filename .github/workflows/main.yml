@@ -1,3 +1,4 @@
+
 name: Daily Science Shorts
 
 on:
@@ -8,7 +9,6 @@ on:
 jobs:
   create-short:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,9 +24,15 @@ jobs:
           sudo apt-get install -y ffmpeg
           pip install -r requirements.txt
 
-      - name: Create and upload Short
+      - name: Create Short
+        run: python main.py
+
+      - name: Upload to YouTube and Google Drive
         env:
           GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-        run: python main.py
+        run: python upload.py
+
+
+
 
