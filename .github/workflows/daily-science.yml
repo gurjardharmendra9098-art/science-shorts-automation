@@ -4,7 +4,7 @@ name: Daily Science Shorts
 on:
   workflow_dispatch:
   schedule:
-    - cron: '30 2 * * *'
+    - cron: "30 2 * * *"
 
 permissions:
   contents: write
@@ -25,9 +25,10 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install dependencies
+        shell: bash
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -35,41 +36,28 @@ jobs:
           pip install edge-tts
 
       - name: Create Short
+        shell: bash
         run: python main.py
 
-      - name: Save topic history
-        run: |
-          if [ -f topic_history.json ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add topic_history.json
-            if ! git diff --cached --quiet; then
-              git commit -m "Update science topic history"
-              git push
-            else
-              echo "Topic history has no changes."
-            fi
-          else
-            echo "ERROR: topic_history.json was not created."
-            exit 1
-          fi
-
       - name: Upload to YouTube and Google Drive
-
-      - name: Save upload history
-        if: always()
-        run: |
-          if [ -f upload_history.json ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add upload_history.json
-            if ! git diff --cached --quiet; then
-              git commit -m "Save YouTube upload history"
-              git push
-            fi
-          fi
-
+        shell: bash
         env:
           GOOGLE_TOKEN_JSON: ${{ secrets.GOOGLE_TOKEN_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
         run: python upload.py
+
+      - name: Save history files
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -f upload_history.json topic_history.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Save automation history"
+            git push
+          else
+            echo "No history changes to save."
+          fi
